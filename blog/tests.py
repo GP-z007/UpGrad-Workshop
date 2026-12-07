@@ -1,3 +1,91 @@
+from django.contrib.auth.models import User
 from django.test import TestCase
+from django.urls import reverse
 
-# Create your tests here.
+from .models import Category, Comment, Post
+
+
+class BlogTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.alice = User.objects.create_user("alice", password="pass12345!")
+        cls.bob = User.objects.create_user("bob", password="pass12345!")
+        cls.cat = Category.objects.create(name="Tech")
+        cls.pub = Post.objects.create(
+            title="Hello World", body="First post", author=cls.alice,
+            category=cls.cat, status=Post.Status.PUBLISHED,
+        )
+        cls.draft = Post.objects.create(title="Secret", body="Hidden", author=cls.alice)
+
+    def test_slug_and_published_at(self):
+        self.assertEqual(self.pub.slug, "hello-world")
+        self.assertIsNotNone(self.pub.published_at)
+
+    def test_unique_slug(self):
+        p = Post.objects.create(title="Hello World", body="x", author=self.alice)
+        self.assertEqual(p.slug, "hello-world-2")
+
+    def test_home_lists_only_published(self):
+        r = self.client.get(reverse("blog:home"))
+        self.assertContains(r, "Hello World")
+        self.assertNotContains(r, "Secret")
+
+    def test_search(self):
+        r = self.client.get(reverse("blog:home"), {"q": "nomatch"})
+        self.assertNotContains(r, "Hello World")
+
+    def test_category_filter(self):
+        r = self.client.get(reverse("blog:category", args=["tech"]))
+        self.assertContains(r, "Hello World")
+
+    def test_draft_hidden_from_others(self):
+        url = reverse("blog:post_detail", args=[self.draft.slug])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.login(username="alice", password="pass12345!")
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_create_requires_login(self):
+        r = self.client.get(reverse("blog:post_create"))
+        self.assertEqual(r.status_code, 302)
+
+    def test_only_author_can_edit_or_delete(self):
+        self.client.login(username="bob", password="pass12345!")
+        self.assertEqual(
+            self.client.get(reverse("blog:post_edit", args=[self.pub.slug])).status_code, 404
+        )
+        self.client.post(reverse("blog:post_delete", args=[self.pub.slug]))
+        self.assertTrue(Post.objects.filter(pk=self.pub.pk).exists())
+
+    def test_author_can_create_and_delete(self):
+        self.client.login(username="alice", password="pass12345!")
+        self.client.post(reverse("blog:post_create"), {
+            "title": "New", "body": "Body", "status": "published", "category": self.cat.pk,
+        })
+        post = Post.objects.get(title="New")
+        self.assertEqual(post.author, self.alice)
+        self.client.post(reverse("blog:post_delete", args=[post.slug]))
+        self.assertFalse(Post.objects.filter(pk=post.pk).exists())
+
+    def test_comment_requires_login(self):
+        url = reverse("blog:post_detail", args=[self.pub.slug])
+        self.client.post(url, {"body": "hi"})
+        self.assertEqual(Comment.objects.count(), 0)
+        self.client.login(username="bob", password="pass12345!")
+        self.client.post(url, {"body": "hi"})
+        self.assertEqual(Comment.objects.count(), 1)
+
+    def test_register(self):
+        r = self.client.post(reverse("accounts:register"), {
+            "username": "carol", "email": "c@example.com",
+            "password1": "S0me-strong-pass", "password2": "S0me-strong-pass",
+        })
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(User.objects.filter(username="carol").exists())
+
+    def test_pagination(self):
+        for i in range(6):
+            Post.objects.create(title=f"P{i}", body="b", author=self.alice,
+                                status=Post.Status.PUBLISHED)
+        r = self.client.get(reverse("blog:home"), {"page": 2})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(r.context["page_obj"]), 2)
