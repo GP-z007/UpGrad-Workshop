@@ -1,27 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Django Blog{% endblock %}
+{% block title %}Home{% endblock %}
 {% block content %}
-<div class="row">
+<div class="row g-4">
   <div class="col-lg-8">
     <form class="input-group mb-4" method="get" action="{% url 'blog:home' %}">
-      <input class="form-control" name="q" value="{{ query }}" placeholder="Search posts...">
+      <input class="form-control" name="q" value="{{ query }}" placeholder="search articles...">
       <button class="btn btn-primary">Search</button>
     </form>
-
-    {% if category %}<h1 class="h4 mb-3">Category: {{ category.name }}</h1>{% endif %}
-    {% if query %}<p class="text-muted">Results for "{{ query }}"</p>{% endif %}
+    {% if category %}<h1 class="h4 mb-3"><span class="text-muted">category/</span>{{ category.name }}</h1>{% endif %}
+    {% if query %}<p class="meta">$ grep -ri "{{ query }}"</p>{% endif %}
 
     {% for post in page_obj %}
-    <article class="card shadow-sm mb-3"><div class="card-body">
-      <h2 class="h5"><a class="text-decoration-none" href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
-      <p class="text-muted small mb-2">
-        By {{ post.author.username }} &middot; {{ post.published_at|date:"M d, Y" }}
-        {% if post.category %}&middot; <a href="{% url 'blog:category' post.category.slug %}">{{ post.category.name }}</a>{% endif %}
+    <article class="post-card">
+      {% if post.category %}<a class="chip" href="{% url 'blog:category' post.category.slug %}">{{ post.category.name }}</a>{% endif %}
+      <h2><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
+      <p class="meta mb-2">
+        {{ post.author.username }} &middot; {{ post.published_at|date:"Y-m-d" }} &middot; {{ post.reading_time }} min
       </p>
-      <p class="mb-0">{{ post.body|truncatewords:35 }}</p>
-    </div></article>
+      <p>{{ post.summary }}</p>
+      <a class="read-more" href="{{ post.get_absolute_url }}">read_more</a>
+    </article>
     {% empty %}
-    <div class="alert alert-info">No posts found.</div>
+    <div class="alert alert-info">$ 0 results found.</div>
     {% endfor %}
 
     {% if page_obj.has_other_pages %}
@@ -38,11 +38,11 @@
   </div>
 
   <aside class="col-lg-4">
-    <div class="card shadow-sm"><div class="card-header">Categories</div>
+    <div class="sidebar-card"><h2 class="card-title">Categories</h2>
       <div class="list-group list-group-flush">
+        <a class="list-group-item list-group-item-action{% if not category %} active{% endif %}" href="{% url 'blog:home' %}">all_posts</a>
         {% for c in categories %}
         <a class="list-group-item list-group-item-action{% if category == c %} active{% endif %}" href="{% url 'blog:category' c.slug %}">{{ c.name }}</a>
-        {% empty %}<span class="list-group-item text-muted">None yet</span>
         {% endfor %}
       </div>
     </div>

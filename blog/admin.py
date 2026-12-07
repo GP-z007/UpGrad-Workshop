@@ -14,7 +14,7 @@ class CategoryAdmin(admin.ModelAdmin):
 class PostAdmin(admin.ModelAdmin):
     list_display = ("title", "author", "category", "status", "published_at")
     list_filter = ("status", "category", "created_at")
-    search_fields = ("title", "body")
+    search_fields = ("title", "excerpt", "body")
     prepopulated_fields = {"slug": ("title",)}
     raw_id_fields = ("author",)
     date_hierarchy = "published_at"

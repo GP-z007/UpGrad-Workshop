@@ -1,28 +1,33 @@
 {% extends "base.html" %}
 {% block title %}{{ post.title }}{% endblock %}
+{% block meta_description %}{{ post.summary }}{% endblock %}
 {% block content %}
 <div class="row justify-content-center"><div class="col-lg-8">
-  <article class="card shadow-sm mb-4"><div class="card-body">
+  <article class="article mb-4">
     {% if post.status != 'published' %}<span class="badge bg-warning text-dark mb-2">Draft</span>{% endif %}
-    <h1 class="h3">{{ post.title }}</h1>
-    <p class="text-muted small">
-      By {{ post.author.username }} &middot; {{ post.published_at|default:post.created_at|date:"M d, Y" }}
-      {% if post.category %}&middot; <a href="{% url 'blog:category' post.category.slug %}">{{ post.category.name }}</a>{% endif %}
-    </p>
-    <div>{{ post.body|linebreaks }}</div>
+    {% if post.category %}<a class="chip mb-3" href="{% url 'blog:category' post.category.slug %}">{{ post.category.name }}</a>{% endif %}
+    <h1>{{ post.title }}</h1>
+    <div class="byline">
+      <span class="avatar">{{ post.author.username|slice:":1" }}</span>
+      <div class="meta">
+        <strong class="text-dark">{{ post.author.username }}</strong><br>
+        {{ post.published_at|default:post.created_at|date:"Y-m-d" }} &middot; {{ post.reading_time }} min
+      </div>
+    </div>
+    <div class="article-body">{{ post.body|linebreaks }}</div>
     {% if user == post.author %}
     <hr>
     <a class="btn btn-outline-primary btn-sm" href="{% url 'blog:post_edit' post.slug %}">Edit</a>
     <a class="btn btn-outline-danger btn-sm" href="{% url 'blog:post_delete' post.slug %}">Delete</a>
     {% endif %}
-  </div></article>
+  </article>
 
-  <h2 class="h5">Comments ({{ comments|length }})</h2>
+  <h2 class="h5 mb-3"><span class="text-muted">//</span> comments[{{ comments|length }}]</h2>
   {% for c in comments %}
-  <div class="card mb-2"><div class="card-body py-2">
-    <strong>{{ c.author.username }}</strong> <span class="text-muted small">{{ c.created_at|date:"M d, Y H:i" }}</span>
-    <p class="mb-0">{{ c.body|linebreaksbr }}</p>
-  </div></div>
+  <div class="comment">
+    <span class="avatar">{{ c.author.username|slice:":1" }}</span><strong>{{ c.author.username }}</strong> <span class="text-muted small">{{ c.created_at|date:"M d, Y H:i" }}</span>
+    <p class="mb-0 mt-1">{{ c.body|linebreaksbr }}</p>
+  </div>
   {% empty %}<p class="text-muted">No comments yet.</p>
   {% endfor %}
 

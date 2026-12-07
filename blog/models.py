@@ -2,7 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.text import slugify
+from django.utils.text import Truncator, slugify
 
 
 class Category(models.Model):
@@ -40,6 +40,9 @@ class Post(models.Model):
     category = models.ForeignKey(
         Category, on_delete=models.SET_NULL, null=True, blank=True, related_name="posts"
     )
+    excerpt = models.CharField(
+        max_length=300, blank=True, help_text="Short summary shown on listing pages."
+    )
     body = models.TextField()
     status = models.CharField(
         max_length=10, choices=Status.choices, default=Status.DRAFT
@@ -65,6 +68,14 @@ class Post(models.Model):
         if self.status == self.Status.PUBLISHED and not self.published_at:
             self.published_at = timezone.now()
         super().save(*args, **kwargs)
+
+    @property
+    def summary(self):
+        return self.excerpt or Truncator(self.body).words(30)
+
+    @property
+    def reading_time(self):
+        return max(1, round(len(self.body.split()) / 200))
 
     def get_absolute_url(self):
         return reverse("blog:post_detail", kwargs={"slug": self.slug})

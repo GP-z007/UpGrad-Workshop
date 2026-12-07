@@ -6,11 +6,12 @@ from .models import Comment, Post
 class PostForm(forms.ModelForm):
     class Meta:
         model = Post
-        fields = ("title", "category", "body", "status")
+        fields = ("title", "category", "excerpt", "body", "status")
         widgets = {
             "title": forms.TextInput(attrs={"class": "form-control"}),
             "category": forms.Select(attrs={"class": "form-select"}),
-            "body": forms.Textarea(attrs={"class": "form-control", "rows": 10}),
+            "excerpt": forms.TextInput(attrs={"class": "form-control"}),
+            "body": forms.Textarea(attrs={"class": "form-control", "rows": 12}),
             "status": forms.Select(attrs={"class": "form-select"}),
         }
 

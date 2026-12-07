@@ -89,3 +89,22 @@ class BlogTests(TestCase):
         r = self.client.get(reverse("blog:home"), {"page": 2})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(len(r.context["page_obj"]), 2)
+
+
+class PostHelpersTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("dave", password="pass12345!")
+
+    def test_summary_prefers_excerpt(self):
+        p = Post.objects.create(title="A", body="word " * 100, excerpt="Short", author=self.user)
+        self.assertEqual(p.summary, "Short")
+
+    def test_summary_falls_back_to_body(self):
+        p = Post.objects.create(title="B", body="word " * 100, author=self.user)
+        self.assertTrue(p.summary.endswith("…"))
+
+    def test_reading_time(self):
+        p = Post.objects.create(title="C", body="word " * 450, author=self.user)
+        self.assertEqual(p.reading_time, 2)
+        p2 = Post.objects.create(title="D", body="tiny", author=self.user)
+        self.assertEqual(p2.reading_time, 1)
