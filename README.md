@@ -10,13 +10,14 @@ A clean, responsive blogging platform built with Django. Readers browse, search 
 - **Author tools** — create, edit and delete your own posts (drafts or published); nobody else can touch them
 - **Comments** — logged-in users can comment; admins can hide comments
 - **Admin dashboard** — filters, search, bulk "publish" and comment moderation actions
+- **AI assistant (Google Gemini, optional)** — generate an excerpt in the editor, TL;DR any post, and ask questions about a post
 - **Responsive UI** — Bootstrap 5 with a custom design layer (`static/css/blog.css`)
 - **Production-ready settings** — environment-driven config and HTTPS hardening when `DJANGO_DEBUG=False`
 - **Tests** — model, view, permission and form coverage in `blog/tests.py`
 
 ## Tech stack
 
-Python 3.12 · Django 6.1 · SQLite (default) · Bootstrap 5 (CDN)
+Python 3.12 · Django 6.1 · SQLite (default) · Bootstrap 5 (CDN) · Google Gemini (`google-genai`)
 
 ## Project structure
 
@@ -64,9 +65,28 @@ All settings are read from environment variables (see [`.env.example`](.env.exam
 | `DJANGO_SECRET_KEY` | insecure dev key | **Required in production.** |
 | `DJANGO_DEBUG` | `True` | Set `False` in production. |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated hostnames. |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | empty | Comma-separated origins, e.g. `https://example.com`. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | empty | Comma-separated origins (with `https://`). |
+| `GEMINI_API_KEY` | empty | Enables AI features. Without it the AI buttons are hidden. |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model name. |
 | `SITE_NAME` | `Inkwell` | Brand name in the navbar, titles and footer. |
-| `SITE_TAGLINE` | see settings | Shown in the hero and meta description. |
+| `SITE_TAGLINE` | empty | Shown in the footer and meta description. |
+
+## AI features
+
+Set `GEMINI_API_KEY` (create one in [Google AI Studio](https://aistudio.google.com/app/apikey)) before starting the server:
+
+```bash
+export GEMINI_API_KEY=<your key>
+python manage.py runserver
+```
+
+| Feature | Where | Who |
+| --- | --- | --- |
+| Generate excerpt | New/Edit post form | Logged-in users |
+| TL;DR summary | Post page | Logged-in users |
+| Ask AI about this post | Post page | Logged-in users |
+
+Safeguards: the key lives only in the environment, AI endpoints are POST-only with CSRF protection, each user is limited to 20 AI requests per hour, post text is sent as data (not instructions), and AI output is rendered as plain text. Never commit your key.
 
 ## URLs
 
@@ -78,6 +98,7 @@ All settings are read from environment variables (see [`.env.example`](.env.exam
 | `/post/new/`, `/post/<slug>/edit/`, `/post/<slug>/delete/` | Author tools (login required) |
 | `/my-posts/` | Your posts, drafts included |
 | `/accounts/register/`, `/login/`, `/logout/` | Authentication |
+| `/ai/excerpt/`, `/post/<slug>/ai/summary/`, `/post/<slug>/ai/ask/` | AI endpoints (POST, login required) |
 | `/admin/` | Django admin |
 
 ## Deployment checklist

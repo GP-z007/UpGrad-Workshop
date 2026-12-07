@@ -57,8 +57,9 @@
 </main>
 
 <footer class="site-footer text-center py-4 mt-5">
-  <div class="container small"><span class="accent">$</span> &copy; {% now "Y" %} {{ SITE_NAME }} &middot; {{ SITE_TAGLINE }} &middot; built with Django</div>
+  <div class="container small"><span class="accent">$</span> &copy; {% now "Y" %} {{ SITE_NAME }}{% if SITE_TAGLINE %} &middot; {{ SITE_TAGLINE }}{% endif %} &middot; built with Django</div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% if AI_ENABLED and user.is_authenticated %}<script src="{% static 'js/ai.js' %}"></script>{% endif %}
 </body>
 </html>

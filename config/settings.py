@@ -133,8 +133,12 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Google Gemini (optional). Get a key at https://aistudio.google.com/app/apikey
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+
 SITE_NAME = os.environ.get("SITE_NAME", "Inkwell")
-SITE_TAGLINE = os.environ.get("SITE_TAGLINE", "Ideas, tutorials and stories worth reading.")
+SITE_TAGLINE = os.environ.get("SITE_TAGLINE", "")
 
 # Auth
 LOGIN_URL = "accounts:login"

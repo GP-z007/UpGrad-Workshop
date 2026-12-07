@@ -108,3 +108,81 @@ class PostHelpersTests(TestCase):
         self.assertEqual(p.reading_time, 2)
         p2 = Post.objects.create(title="D", body="tiny", author=self.user)
         self.assertEqual(p2.reading_time, 1)
+
+
+from unittest.mock import patch
+
+from django.core.cache import cache
+from django.test import override_settings
+
+
+@override_settings(GEMINI_API_KEY="test-key")
+class AITests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user("erin", password="pass12345!")
+        cls.post = Post.objects.create(
+            title="AI post", body="word " * 60, author=cls.user,
+            status=Post.Status.PUBLISHED,
+        )
+
+    def setUp(self):
+        cache.clear()
+
+    def test_requires_login(self):
+        r = self.client.post(reverse("blog:ai_summary", args=[self.post.slug]))
+        self.assertEqual(r.status_code, 401)
+
+    @override_settings(GEMINI_API_KEY="")
+    def test_disabled_without_key(self):
+        self.client.login(username="erin", password="pass12345!")
+        r = self.client.post(reverse("blog:ai_summary", args=[self.post.slug]))
+        self.assertEqual(r.status_code, 503)
+
+    def test_get_not_allowed(self):
+        self.client.login(username="erin", password="pass12345!")
+        r = self.client.get(reverse("blog:ai_summary", args=[self.post.slug]))
+        self.assertEqual(r.status_code, 405)
+
+    @patch("blog.ai.summarize", return_value="- point")
+    def test_summary(self, mocked):
+        self.client.login(username="erin", password="pass12345!")
+        r = self.client.post(reverse("blog:ai_summary", args=[self.post.slug]))
+        self.assertEqual(r.json(), {"result": "- point"})
+
+    @patch("blog.ai.answer", return_value="42")
+    def test_ask(self, mocked):
+        self.client.login(username="erin", password="pass12345!")
+        r = self.client.post(
+            reverse("blog:ai_ask", args=[self.post.slug]),
+            {"question": "why?"}, content_type="application/json",
+        )
+        self.assertEqual(r.json(), {"result": "42"})
+        r = self.client.post(
+            reverse("blog:ai_ask", args=[self.post.slug]),
+            {"question": " "}, content_type="application/json",
+        )
+        self.assertEqual(r.status_code, 400)
+
+    @patch("blog.ai.make_excerpt", return_value="Short")
+    def test_excerpt_validation(self, mocked):
+        self.client.login(username="erin", password="pass12345!")
+        url = reverse("blog:ai_excerpt")
+        r = self.client.post(url, {"title": "t", "body": "short"}, content_type="application/json")
+        self.assertEqual(r.status_code, 400)
+        r = self.client.post(url, {"title": "t", "body": "x" * 80}, content_type="application/json")
+        self.assertEqual(r.json(), {"result": "Short"})
+
+    @patch("blog.ai.summarize", side_effect=__import__("blog.ai", fromlist=["AIError"]).AIError("down"))
+    def test_ai_failure_is_graceful(self, mocked):
+        self.client.login(username="erin", password="pass12345!")
+        r = self.client.post(reverse("blog:ai_summary", args=[self.post.slug]))
+        self.assertEqual(r.status_code, 502)
+
+    @patch("blog.ai.summarize", return_value="x")
+    def test_draft_hidden_from_other_users(self, mocked):
+        draft = Post.objects.create(title="Draft", body="b", author=self.user)
+        User.objects.create_user("frank", password="pass12345!")
+        self.client.login(username="frank", password="pass12345!")
+        r = self.client.post(reverse("blog:ai_summary", args=[draft.slug]))
+        self.assertEqual(r.status_code, 404)

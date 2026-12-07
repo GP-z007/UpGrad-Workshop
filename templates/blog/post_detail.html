@@ -14,6 +14,13 @@
         {{ post.published_at|default:post.created_at|date:"Y-m-d" }} &middot; {{ post.reading_time }} min
       </div>
     </div>
+    {% if AI_ENABLED and user.is_authenticated %}
+    <div class="ai-box mb-3">
+      <button type="button" class="btn btn-outline-primary btn-sm" id="ai-summary-btn"
+              data-url="{% url 'blog:ai_summary' post.slug %}">&#10022; TL;DR with AI</button>
+      <pre class="ai-result" id="ai-summary-out" hidden></pre>
+    </div>
+    {% endif %}
     <div class="article-body">{{ post.body|linebreaks }}</div>
     {% if user == post.author %}
     <hr>
@@ -21,6 +28,17 @@
     <a class="btn btn-outline-danger btn-sm" href="{% url 'blog:post_delete' post.slug %}">Delete</a>
     {% endif %}
   </article>
+
+  {% if AI_ENABLED and user.is_authenticated %}
+  <div class="ai-ask mb-4">
+    <h2 class="h6 mb-2">&#10022; Ask AI about this post</h2>
+    <form id="ai-ask-form" class="input-group" data-url="{% url 'blog:ai_ask' post.slug %}">
+      <input class="form-control" id="ai-ask-input" maxlength="500" placeholder="ask a question..." autocomplete="off">
+      <button class="btn btn-primary">Ask</button>
+    </form>
+    <pre class="ai-result" id="ai-ask-out" hidden></pre>
+  </div>
+  {% endif %}
 
   <h2 class="h5 mb-3"><span class="text-muted">//</span> comments[{{ comments|length }}]</h2>
   {% for c in comments %}
