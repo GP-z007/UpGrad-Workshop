@@ -1,0 +1,36 @@
+.vscode
+.devcontainer
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Django and local data
+*.sqlite3
+*.sqlite3-journal
+media/
+staticfiles/
+.env
+.env.*
+!.env.example
+
+# Test and lint artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# OS files
+.DS_Store
