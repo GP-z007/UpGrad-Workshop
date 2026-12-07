@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ heading }}{% endblock %}
 {% block content %}
 <div class="row justify-content-center"><div class="col-lg-8">
@@ -18,4 +19,8 @@
     </form>
   </div></div>
 </div></div>
+{% endblock %}
+{% block scripts %}
+<script>window.MD_PREVIEW_URL = "{% url 'blog:markdown_preview' %}";</script>
+<script src="{% static 'js/editor.js' %}"></script>
 {% endblock %}

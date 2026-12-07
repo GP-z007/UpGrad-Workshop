@@ -2,10 +2,14 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import Http404
+import json
+
+from django.http import Http404, JsonResponse
+from django.views.decorators.http import require_POST
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import CommentForm, PostForm
+from .markup import render_markdown
 from .models import Category, Post
 
 POSTS_PER_PAGE = 5
@@ -99,3 +103,13 @@ def post_delete(request, slug):
         messages.success(request, "Post deleted.")
         return redirect("blog:my_posts")
     return render(request, "blog/post_confirm_delete.html", {"post": post})
+
+
+@login_required
+@require_POST
+def markdown_preview(request):
+    try:
+        text = str(json.loads(request.body or "{}").get("text", ""))
+    except ValueError:
+        text = ""
+    return JsonResponse({"html": render_markdown(text[:50000])})

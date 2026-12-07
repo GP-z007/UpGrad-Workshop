@@ -9,6 +9,7 @@ urlpatterns = [
     path("category/<slug:category_slug>/", views.home, name="category"),
     path("my-posts/", views.my_posts, name="my_posts"),
     path("post/new/", views.post_create, name="post_create"),
+    path("markdown/preview/", views.markdown_preview, name="markdown_preview"),
     path("ai/excerpt/", ai_views.excerpt, name="ai_excerpt"),
     path("post/<slug:slug>/ai/summary/", ai_views.summary, name="ai_summary"),
     path("post/<slug:slug>/ai/ask/", ai_views.ask, name="ai_ask"),

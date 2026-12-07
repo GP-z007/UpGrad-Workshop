@@ -1,2 +1,5 @@
 Django>=6.1,<6.2
 google-genai>=1.0
+Markdown>=3.5
+nh3>=0.2.15
+Pygments>=2.17

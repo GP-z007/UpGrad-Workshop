@@ -186,3 +186,44 @@ class AITests(TestCase):
         self.client.login(username="frank", password="pass12345!")
         r = self.client.post(reverse("blog:ai_summary", args=[draft.slug]))
         self.assertEqual(r.status_code, 404)
+
+
+from .markup import render_markdown
+
+
+class MarkdownTests(TestCase):
+    def test_basic_formatting(self):
+        html = render_markdown("# Title\n\n**bold** and `code`\n\n- a\n- b")
+        self.assertIn("<h1>Title</h1>", html)
+        self.assertIn("<strong>bold</strong>", html)
+        self.assertIn("<code>code</code>", html)
+        self.assertIn("<li>a</li>", html)
+
+    def test_table_and_fenced_code(self):
+        html = render_markdown("|a|b|\n|-|-|\n|1|2|\n\n```python\nprint('x')\n```")
+        self.assertIn("<table>", html)
+        self.assertIn("codehilite", html)
+
+    def test_scripts_are_stripped(self):
+        html = render_markdown("<script>alert(1)</script>[x](javascript:alert(1))")
+        self.assertNotIn("<script", html)
+        self.assertNotIn("javascript:", html)
+
+    def test_links_get_rel(self):
+        html = render_markdown("[site](https://example.org)")
+        self.assertIn("noopener", html)
+
+    def test_summary_strips_markdown(self):
+        user = User.objects.create_user("gina", password="pass12345!")
+        p = Post.objects.create(title="MD", body="# Heading\n\nSome **bold** text.\n\n```\ncode\n```", author=user)
+        self.assertEqual(p.summary, "Heading Some bold text.")
+
+    def test_detail_renders_markdown(self):
+        user = User.objects.create_user("hank", password="pass12345!")
+        p = Post.objects.create(title="R", body="## Sub", author=user, status=Post.Status.PUBLISHED)
+        r = self.client.get(p.get_absolute_url())
+        self.assertContains(r, "<h2>Sub</h2>", html=False)
+
+    def test_preview_requires_login(self):
+        r = self.client.post(reverse("blog:markdown_preview"), {"text": "x"}, content_type="application/json")
+        self.assertEqual(r.status_code, 302)

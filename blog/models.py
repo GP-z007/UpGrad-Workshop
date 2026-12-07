@@ -1,8 +1,14 @@
+import re
+from html import unescape
+
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import strip_tags
 from django.utils.text import Truncator, slugify
+
+from .markup import render_markdown
 
 
 class Category(models.Model):
@@ -71,7 +77,11 @@ class Post(models.Model):
 
     @property
     def summary(self):
-        return self.excerpt or Truncator(self.body).words(30)
+        if self.excerpt:
+            return self.excerpt
+        no_code = re.sub(r"```.*?```", " ", self.body, flags=re.S)
+        plain = unescape(strip_tags(render_markdown(no_code)))
+        return Truncator(" ".join(plain.split())).words(30)
 
     @property
     def reading_time(self):

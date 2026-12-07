@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load blog_extras %}
 {% block title %}{{ post.title }}{% endblock %}
 {% block meta_description %}{{ post.summary }}{% endblock %}
 {% block content %}
@@ -21,7 +22,7 @@
       <pre class="ai-result" id="ai-summary-out" hidden></pre>
     </div>
     {% endif %}
-    <div class="article-body">{{ post.body|linebreaks }}</div>
+    <div class="article-body markdown-body">{{ post.body|render_md }}</div>
     {% if user == post.author %}
     <hr>
     <a class="btn btn-outline-primary btn-sm" href="{% url 'blog:post_edit' post.slug %}">Edit</a>

@@ -4,6 +4,7 @@ A clean, responsive blogging platform built with Django. Readers browse, search 
 
 ## Features
 
+- **Markdown posts** — GitHub-style rendering (headings, lists, tables, quotes, images, links) with syntax-highlighted code blocks, a Write/Preview editor tab, and sanitised output
 - **Public blog** — paginated home page, post detail pages, reading-time estimates
 - **Search & categories** — full-text search on title/body and category filtering
 - **Accounts** — registration, login and logout using Django's auth system
@@ -17,7 +18,7 @@ A clean, responsive blogging platform built with Django. Readers browse, search 
 
 ## Tech stack
 
-Python 3.12 · Django 6.1 · SQLite (default) · Bootstrap 5 (CDN) · Google Gemini (`google-genai`)
+Python 3.12 · Django 6.1 · SQLite (default) · Bootstrap 5 (CDN) · Google Gemini (`google-genai`) · Python-Markdown, nh3, Pygments
 
 ## Project structure
 
@@ -70,6 +71,10 @@ All settings are read from environment variables (see [`.env.example`](.env.exam
 | `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model name. |
 | `SITE_NAME` | `Inkwell` | Brand name in the navbar, titles and footer. |
 | `SITE_TAGLINE` | empty | Shown in the footer and meta description. |
+
+## Writing posts in Markdown
+
+Post bodies are Markdown: `# headings`, `**bold**`, `*italic*`, lists, `> quotes`, `[links](https://…)`, `![images](url)`, tables, `` `inline code` `` and fenced code blocks with a language (` ```python `) for syntax highlighting. Use the **Preview** tab in the editor to check the result. HTML in posts is sanitised, so scripts and unsafe links are removed.
 
 ## AI features
 
